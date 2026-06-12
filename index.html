@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>പെണ്ണ്‌ Undo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=Noto+Sans+Malayalam:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+
+<style>
+/* ══════════════════════════════════════════
+   TOKENS
+══════════════════════════════════════════ */
+:root{
+  --bg:        #08060f;
+  --purple-deep:#150a28;
+  --purple-mid: #1e0f3a;
+  --purple-glow:#c026d3;
+  --yellow:     #f5c800;
+  --yellow-dark:#d4aa00;
+  --rose:       #ff6b8a;
+  --neon-green: #00e6a0;
+  --text-hi:    #fdf0f8;
+  --text-mid:   #c49ec4;
+  --text-lo:    #5a3060;
+  --card-bg:    rgba(30,10,45,0.72);
+  --border:     rgba(200,50,180,0.22);
+  --font:       'Space Grotesk',sans-serif;
+  --font-ml:    'Noto Sans Malayalam',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text-hi);font-family:var(--font);overflow-x:hidden}
+button{cursor:pointer;border:none;background:none;font-family:inherit;color:inherit}
+img{display:block}
+select{font-family:inherit}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:rgba(91,53,200,.35);border-radius:4px}
+
+/* ══════════════════════════════════════════
+   BACKGROUND CANVAS
+══════════════════════════════════════════ */
+#bg-canvas{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 65% 55% at 85% 15%, rgba(219,39,200,.55) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 50% at 8%  80%, rgba(59, 130,246,.50) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 45% at 50% 105%,rgba(168,85,247,.35) 0%, transparent 65%),
+    radial-gradient(ellipse 35% 35% at 30%  20%, rgba(236,72,153,.30) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 40% at 75%  75%, rgba(37,99,235, .28) 0%, transparent 60%),
+    #08060f;
+}
+.wave-lines{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.18}
+
+/* ══════════════════════════════════════════
+   SCREENS & VIEWS
+══════════════════════════════════════════ */
+.screen{position:fixed;inset:0;display:none;flex-direction:column;opacity:0;transition:opacity .4s;z-index:1; overflow-y:auto;}
+.screen.active{display:flex;opacity:1;pointer-events:all;z-index:2}
+#dashboard-screen{overflow:hidden}
+.dash-body{flex:1;overflow:hidden;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden}
+.view.active{display:flex}
+
+/* ══════════════════════════════════════════
+   LOGO
+══════════════════════════════════════════ */
+.logo-wrap{display:flex;align-items:center;gap:10px;user-select:none}
+.logo-en{font-family:var(--font);font-weight:800;color:var(--text-hi);letter-spacing:-1px;line-height:1;text-transform:uppercase;}
+.logo-badge{display:inline-flex;align-items:center;background:var(--yellow);border-radius:14px;padding:4px 14px 6px;box-shadow:0 4px 24px rgba(245,200,0,.35),0 0 0 3px rgba(91,53,200,.4);}
+.logo-ml{font-family:var(--font-ml);font-weight:900;color:#1a0f35;line-height:1;}
+.hero-logo .logo-en {font-size:clamp(3.2rem,9vw,7rem)}
+.hero-logo .logo-badge{border-radius:20px;padding:6px 22px 10px;box-shadow:0 6px 40px rgba(245,200,0,.4),0 0 0 4px rgba(91,53,200,.5)}
+.hero-logo .logo-ml  {font-size:clamp(2.8rem,8vw,6.2rem)}
+.topbar-logo .logo-en {font-size:1.2rem}
+.topbar-logo .logo-badge{border-radius:10px;padding:3px 10px 5px}
+.topbar-logo .logo-ml  {font-size:1.05rem}
+
+/* ══════════════════════════════════════════
+   LANDING / AUTH SCREEN
+══════════════════════════════════════════ */
+#auth-screen{align-items:center;justify-content:center;}
+.auth-inner{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;gap:36px;text-align:center;padding:0 20px;max-width:680px; margin: auto;}
+.hero-qmark{position:absolute;right:-60px;top:-20px;font-size:clamp(4rem,10vw,8rem);color:var(--yellow);font-family:var(--font);font-weight:900;line-height:1;opacity:.9;text-shadow:0 4px 30px rgba(245,200,0,.4);pointer-events:none;}
+.hero-tagline{font-size:clamp(.95rem,2.2vw,1.15rem);color:var(--text-mid);line-height:1.7;font-weight:400;max-width:420px;}
+.hero-tagline strong{color:var(--yellow);font-weight:600}
+.auth-box{background:rgba(26,15,53,.65);backdrop-filter:blur(24px);border:1px solid var(--border);border-radius:24px;padding:36px 40px;width:100%;max-width:400px;box-shadow:0 0 60px rgba(91,53,200,.12),0 24px 64px rgba(0,0,0,.5);}
+.auth-box p{font-size:.9rem;color:var(--text-mid);margin-bottom:20px;line-height:1.55}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:15px 24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:50px;color:var(--text-hi);font-size:.95rem;font-weight:600;transition:all .22s;position:relative;overflow:hidden;}
+.btn-google::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(91,53,200,.15),rgba(245,200,0,.08));opacity:0;transition:opacity .22s;}
+.btn-google:hover::before{opacity:1}
+.btn-google:hover{border-color:rgba(245,200,0,.4);box-shadow:0 0 24px rgba(245,200,0,.15)}
+.g-icon{width:20px;height:20px;flex-shrink:0;position:relative;z-index:1}
+.btn-google span{position:relative;z-index:1}
+.auth-note{font-size:.75rem;color:var(--text-lo);margin-top:14px;display:flex;align-items:center;gap:6px;justify-content:center;}
+.auth-note::before,.auth-note::after{content:'';flex:1;height:1px;background:var(--border)}
+.landing-blip{position:absolute;border-radius:50%;background:var(--neon-green);box-shadow:0 0 12px 4px rgba(0,230,160,.4);pointer-events:none;animation:blip-float 5s ease-in-out infinite;}
+@keyframes blip-float{0%,100%{opacity:0;transform:scale(.5)}30%,70%{opacity:1;transform:scale(1)}}
+
+/* ══════════════════════════════════════════
+   TOPBAR
+══════════════════════════════════════════ */
+.topbar{display:flex;align-items:center;gap:16px;padding:0 28px;height:62px;flex-shrink:0;background:rgba(10,8,18,.75);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:relative;z-index:50;}
+.topbar-nav{display:flex;gap:4px;flex:1;justify-content:center}
+.nav-btn{display:flex;align-items:center;gap:7px;padding:8px 18px;border-radius:50px;font-size:.84rem;font-weight:500;color:var(--text-mid);transition:all .2s;border:1px solid transparent;}
+.nav-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;flex-shrink:0}
+.nav-btn:hover{color:var(--text-hi);background:rgba(91,53,200,.15)}
+.nav-btn.active{color:var(--yellow);background:rgba(245,200,0,.1);border-color:rgba(245,200,0,.3);}
+.topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.avatar-ring{width:36px;height:36px;border-radius:50%;border:2px solid var(--yellow);background:var(--purple-mid) center/cover no-repeat;box-shadow:0 0 12px rgba(245,200,0,.25);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:var(--yellow);cursor: pointer;transition: transform 0.2s, box-shadow 0.2s;}
+.avatar-ring:hover {transform: scale(1.1);box-shadow: 0 0 20px rgba(245,200,0,.4);}
+.btn-signout{width:34px;height:34px;border-radius:50%;background:rgba(91,53,200,.15);border:1px solid var(--border);color:var(--text-mid);font-size:.8rem;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.btn-signout:hover{border-color:var(--rose);color:var(--rose)}
+.btn-signout svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* ══════════════════════════════════════════
+   RADAR
+══════════════════════════════════════════ */
+#view-radar{align-items:center;justify-content:center}
+.radar-wrap{position:relative;width:min(520px,90vw);height:min(520px,90vw);flex-shrink:0;}
+.r-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(91,53,200,.22);margin:auto;animation:ring-breathe 4s ease-in-out infinite;}
+.r-ring:nth-child(1){width:22%;height:22%;animation-delay:0s}
+.r-ring:nth-child(2){width:44%;height:44%;animation-delay:.35s}
+.r-ring:nth-child(3){width:66%;height:66%;animation-delay:.7s}
+.r-ring:nth-child(4){width:88%;height:88%;animation-delay:1.05s}
+.r-ring:nth-child(5){width:100%;height:100%;animation-delay:1.4s}
+@keyframes ring-breathe{0%,100%{border-color:rgba(91,53,200,.15)}50%{border-color:rgba(91,53,200,.38)}}
+.r-cross{position:absolute;inset:0;pointer-events:none;}
+.r-cross::before,.r-cross::after{content:'';position:absolute;background:rgba(91,53,200,.15);}
+.r-cross::before{left:50%;top:0;width:1px;height:100%;transform:translateX(-50%)}
+.r-cross::after{top:50%;left:0;height:1px;width:100%;transform:translateY(-50%)}
+.r-sweep{position:absolute;inset:0;border-radius:50%;overflow:hidden;animation:sweep 3s linear infinite;}
+.r-sweep::after{content:'';position:absolute;top:50%;left:50%;width:50%;height:50%;transform-origin:0% 0%;transform:rotate(-90deg);background:conic-gradient(from 0deg,transparent 0deg,rgba(245,200,0,.05) 60deg,rgba(245,200,0,.25) 90deg,transparent 91deg);}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.r-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:var(--yellow);box-shadow:0 0 20px 6px rgba(245,200,0,.5);z-index:5;animation:c-pulse 2s ease-in-out infinite;}
+@keyframes c-pulse{0%,100%{box-shadow:0 0 20px 6px rgba(245,200,0,.4)}50%{box-shadow:0 0 36px 12px rgba(245,200,0,.6),0 0 60px 20px rgba(245,200,0,.2)}}
+.r-label{position:absolute;font-size:.6rem;color:rgba(245,200,0,.45);font-weight:500;letter-spacing:.5px;}
+.p-blip{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--neon-green);box-shadow:0 0 10px 4px rgba(0,230,160,.4);transform:translate(-50%,-50%);cursor:pointer;z-index:10;transition:transform .2s,box-shadow .2s;animation:blip-in .5s ease forwards;opacity:0;}
+.p-blip.liked{background:var(--rose);box-shadow:0 0 10px 4px rgba(255,107,138,.5)}
+.p-blip:hover{transform:translate(-50%,-50%) scale(1.8);box-shadow:0 0 20px 8px rgba(0,230,160,.5)}
+.p-blip.liked:hover{box-shadow:0 0 20px 8px rgba(255,107,138,.5)}
+@keyframes blip-in{to{opacity:1}}
+.r-legend{display:flex;gap:14px;align-items:center;margin-top:18px;font-size:.72rem;color:var(--text-mid);background:rgba(26,15,53,.6);backdrop-filter:blur(10px);padding:7px 18px;border-radius:50px;border:1px solid var(--border);}
+.rl-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.rl-dot.near{background:var(--neon-green);box-shadow:0 0 6px rgba(0,230,160,.5)}
+.rl-dot.mid{background:#6af0c8;opacity:.6}
+.rl-dot.far{background:#6af0c8;opacity:.28}
+.r-tooltip{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(10,8,18,.88);backdrop-filter:blur(20px);border:1px solid rgba(245,200,0,.25);border-radius:18px;padding:12px 18px;min-width:250px;box-shadow:0 8px 40px rgba(0,0,0,.6),0 0 20px rgba(245,200,0,.08);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;}
+.r-tooltip.show{opacity:1;pointer-events:all}
+.r-tooltip img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--yellow)}
+.rt-body{flex:1;display:flex;flex-direction:column;gap:2px}
+.rt-body strong{font-size:.9rem;color:var(--text-hi)}
+.rt-body span{font-size:.73rem;color:var(--text-mid)}
+.rt-body em{font-size:.7rem;color:var(--neon-green);font-style:normal}
+.rt-heart{font-size:1.25rem;color:var(--text-lo);transition:all .2s;line-height:1;padding:4px}
+.rt-heart:hover{color:var(--rose);transform:scale(1.3)}
+.rt-heart.liked{color:var(--rose)}
+
+/* ══════════════════════════════════════════
+   GRID / MATCHES
+══════════════════════════════════════════ */
+#view-grid{overflow-y:auto;padding:28px 32px}
+.view-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:14px;}
+.view-title{font-size:1.25rem;font-weight:700;display:flex;align-items:center;gap:10px;}
+.count-pill{background:rgba(245,200,0,.12);color:var(--yellow);border:1px solid rgba(245,200,0,.3);border-radius:50px;font-size:.75rem;font-weight:600;padding:2px 11px;}
+.filter-bar{display:flex;gap:10px;flex-wrap:wrap}
+.f-select{background:rgba(26,15,53,.8);border:1px solid var(--border);border-radius:10px;color:var(--text-hi);font-size:.82rem;padding:8px 32px 8px 12px;outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239b8ec4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;cursor:pointer;transition:border-color .2s;}
+.f-select:focus{border-color:rgba(245,200,0,.5)}
+.f-select option{background:#1a0f35}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;}
+.p-card{border-radius:18px;overflow:hidden;background:var(--card-bg);border:1px solid var(--border);cursor:pointer;position:relative;transition:transform .22s,box-shadow .22s,border-color .22s;backdrop-filter:blur(10px);}
+.p-card:hover{transform:translateY(-5px);box-shadow:0 16px 48px rgba(0,0,0,.5),0 0 30px rgba(91,53,200,.2);border-color:rgba(245,200,0,.25);}
+.p-card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block}
+.card-info{position:absolute;bottom:0;left:0;right:0;padding:44px 14px 16px;background:linear-gradient(to top,rgba(10,8,18,.95) 0%,transparent 100%);}
+.card-name{font-size:.98rem;font-weight:700;color:var(--text-hi)}
+.card-sub{font-size:.75rem;color:var(--text-mid);margin-top:2px}
+.card-tag{display:inline-block;margin-top:6px;background:rgba(245,200,0,.12);color:var(--yellow);border:1px solid rgba(245,200,0,.25);border-radius:50px;font-size:.65rem;font-weight:600;padding:2px 9px;}
+.card-like{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(10,8,18,.65);border:1px solid rgba(255,107,138,.3);color:var(--text-lo);font-size:.95rem;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all .2s;}
+.card-like:hover,.card-like.liked{background:rgba(255,107,138,.18);border-color:var(--rose);color:var(--rose);transform:scale(1.15);}
+#view-matches{overflow-y:auto;padding:28px 32px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;color:var(--text-mid);text-align:center;}
+.empty-state.gone{display:none}
+.empty-icon{font-size:3.5rem;line-height:1}
+.empty-state h3{font-size:1.1rem;font-weight:600;color:var(--text-hi)}
+.empty-state p{font-size:.88rem;max-width:280px;line-height:1.6}
+.match-badge-tag{position:absolute;top:10px;left:10px;background:rgba(245,200,0,.15);border:1px solid rgba(245,200,0,.4);color:var(--yellow);font-size:.65rem;font-weight:700;padding:3px 9px;border-radius:50px;backdrop-filter:blur(8px);letter-spacing:.3px;}
+
+/* ══════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════ */
+.modal-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(4,3,14,.8);backdrop-filter:blur(8px);}
+.modal-overlay.gone{display:none}
+.modal-box{background:rgba(18,12,38,.96);border:1px solid var(--border);border-radius:26px;overflow:hidden;max-width:400px;width:92%;max-height:88vh;overflow-y:auto;box-shadow:0 40px 100px rgba(0,0,0,.7),0 0 50px rgba(91,53,200,.1);animation:modal-in .3s ease;position:relative;}
+@keyframes modal-in{from{transform:translateY(28px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.modal-close-btn{position:absolute;top:14px;right:14px;z-index:20;width:30px;height:30px;border-radius:50%;background:rgba(10,8,18,.7);color:var(--text-mid);font-size:.8rem;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all .2s;border:1px solid var(--border);}
+.modal-close-btn:hover{color:var(--rose);border-color:var(--rose)}
+.modal-img-wrap{position:relative}
+.modal-img-wrap img{width:100%;aspect-ratio:4/5;object-fit:cover}
+.modal-img-fade{position:absolute;bottom:0;left:0;right:0;height:55%;background:linear-gradient(to top,rgba(18,12,38,1),transparent);}
+.modal-content{padding:20px 24px 28px}
+.modal-content h2{font-size:1.45rem;font-weight:800;color:var(--text-hi)}
+.modal-sub{font-size:.82rem;color:var(--text-mid);margin-top:3px;margin-bottom:14px}
+.modal-bio{font-size:.88rem;color:var(--text-mid);line-height:1.7;margin-bottom:16px}
+.modal-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.m-tag{background:rgba(91,53,200,.18);color:var(--text-mid);border:1px solid var(--border);border-radius:50px;font-size:.74rem;padding:4px 13px;transition:all .2s;}
+.m-tag:hover{border-color:rgba(245,200,0,.4);color:var(--yellow)}
+.modal-btns{display:flex;gap:12px}
+.btn-pass{flex:1;padding:13px;border-radius:50px;font-size:.9rem;font-weight:600;background:rgba(91,53,200,.12);border:1px solid var(--border);color:var(--text-mid);transition:all .2s;}
+.btn-pass:hover{border-color:rgba(255,107,138,.5);color:var(--rose)}
+.btn-like{flex:1;padding:13px;border-radius:50px;font-size:.9rem;font-weight:600;background:rgba(255,107,138,.1);border:1px solid rgba(255,107,138,.35);color:var(--rose);transition:all .2s;}
+.btn-like:hover{background:rgba(255,107,138,.22);box-shadow:0 0 24px rgba(255,107,138,.2)}
+.btn-like.liked{background:linear-gradient(135deg,var(--rose),#ff4d6d);color:#fff;border-color:transparent}
+
+/* Input Styles for forms */
+.form-input { padding: 12px; border-radius: 10px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); color: white; width: 100%; font-family: inherit;}
+
+/* ══════════════════════════════════════════
+   GHOST CHAT UI
+══════════════════════════════════════════ */
+.chat-box { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+.chat-msg { padding: 10px 14px; border-radius: 18px; max-width: 75%; font-size: 0.9rem; word-wrap: break-word;}
+.msg-me { background: var(--yellow); color: black; align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg-them { background: rgba(91,53,200,.4); color: white; align-self: flex-start; border-bottom-left-radius: 4px; border: 1px solid var(--border); }
+.chat-input-wrap { display: flex; gap: 10px; padding: 15px; border-top: 1px solid var(--border); background: rgba(10,8,18,0.9); }
+.chat-input { flex: 1; padding: 12px 18px; border-radius: 50px; background: rgba(0,0,0,0.5); border: 1px solid var(--border); color: white; outline: none; font-family: inherit;}
+.chat-input:focus { border-color: var(--yellow); }
+.btn-send { background: var(--neon-green); color: black; padding: 0 20px; border-radius: 50px; font-weight: bold; transition: transform 0.2s; cursor: pointer; border: none;}
+.btn-send:hover { transform: scale(1.05); }
+.btn-unmatch { background: rgba(255,0,0,0.1); color: #ff4d6d; border: 1px solid #ff4d6d; border-radius: 50px; padding: 6px 14px; font-size: 0.75rem; font-weight: bold; transition: all 0.2s; cursor: pointer;}
+.btn-unmatch:hover { background: #ff4d6d; color: white; }
+.btn-chat { margin-top: 10px; width: 100%; padding: 10px; background: rgba(91,53,200,0.25); border: 1px solid var(--border); border-radius: 50px; color: white; font-weight: bold; cursor: pointer; transition: all 0.2s; }
+.btn-chat:hover { background: rgba(91,53,200,0.5); border-color: var(--neon-green); color: var(--neon-green); }
+
+/* Toast */
+.toast-wrap{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(14px);z-index:500;opacity:0;transition:all .25s;pointer-events:none;}
+.toast-wrap.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast-inner{background:rgba(18,12,38,.92);border:1px solid rgba(245,200,0,.25);color:var(--text-hi);font-size:.87rem;font-weight:500;padding:10px 22px;border-radius:50px;backdrop-filter:blur(16px);box-shadow:0 8px 32px rgba(0,0,0,.5),0 0 20px rgba(245,200,0,.08);white-space:nowrap;}
+
+/* Utility */
+.gone{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="bg-canvas"></div>
+<svg class="wave-lines" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <path d="M-100 600 C200 400 500 800 800 500 S1200 200 1600 400" stroke="rgba(91,53,200,.5)" stroke-width="1.5" fill="none"/>
+  <path d="M-100 700 C300 500 600 750 900 450 S1300 150 1700 350" stroke="rgba(91,53,200,.3)" stroke-width="1" fill="none"/>
+  <path d="M0 200 C250 350 550 150 800 300 S1150 450 1500 250" stroke="rgba(245,200,0,.15)" stroke-width="1" fill="none"/>
+</svg>
+
+<!-- LANDING PAGE -->
+<div id="auth-screen" class="screen active">
+  <div class="landing-blip" style="width:10px;height:10px;top:35%;left:62%;animation-delay:.4s"></div>
+  <div class="landing-blip" style="width:8px;height:8px;top:58%;left:25%;animation-delay:1.3s"></div>
+  <div class="landing-blip" style="width:12px;height:12px;top:22%;left:42%;animation-delay:2.1s"></div>
+  <div class="landing-blip" style="width:7px;height:7px;top:70%;left:72%;animation-delay:.9s"></div>
+
+  <div class="auth-inner">
+    <div style="position:relative">
+      <div class="logo-wrap hero-logo">
+        <span class="logo-en">പെണ്ണ്‌</span>
+        <div class="logo-badge"><span class="logo-ml">Undo</span></div>
+      </div>
+      <div class="hero-qmark" aria-hidden="true">?</div>
+    </div>
+    <p class="hero-tagline">the one question every keralite asks.<br/>now there's actually an <strong>answer.</strong></p>
+    <div class="auth-box">
+      <p>Sign in to find your signal. No bots. No ghosts. Real connections in Kerala.</p>
+      <button id="google-login-btn" class="btn-google">
+        <svg class="g-icon" viewBox="0 0 24 24">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+      <div class="auth-note">private &amp; secure</div>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARDING PAGE -->
+<div id="onboarding-screen" class="screen">
+  <div class="auth-inner" style="max-width: 500px;">
+    <div class="auth-box">
+      <h2 style="margin-bottom: 20px; color: var(--yellow);">Create Your Profile</h2>
+      <p>Tell the radar who you are.</p>
+      
+      <form id="onboarding-form" style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
+        <input type="text" id="onb-name" class="form-input" placeholder="Display Name (e.g., Harinand)" required />
+        <input type="number" id="onb-age" class="form-input" placeholder="Your Age" required min="18" max="100" />
+        
+        <select id="onb-gender" class="form-input" required>
+          <option value="" disabled selected>Select Gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+        
+        <select id="onb-orientation" class="form-input" required>
+          <option value="" disabled selected>Orientation</option>
+          <option value="Straight">Straight</option>
+          <option value="Gay/Les">Gay/Les</option>
+        </select>
+
+        <input type="text" id="onb-location" class="form-input" placeholder="City (e.g., Kochi)" required />
+        <input type="number" id="onb-dist" class="form-input" placeholder="Radar Search Radius (in km)" required min="1" value="25" />
+        <input type="text" id="onb-insta" class="form-input" placeholder="Instagram Username (Optional)" />
+        <textarea id="onb-bio" class="form-input" placeholder="Write a short bio..." required maxlength="200" style="min-height: 80px;"></textarea>
+        <select id="onb-tag" class="form-input" required>
+          <option value="" disabled selected>Select your vibe...</option>
+          <option value="✈️ Travel">✈️ Travel</option>
+          <option value="🎵 Music">🎵 Music</option>
+          <option value="🍞 Foodie">🍞 Foodie</option>
+          <option value="🎨 Art">🎨 Art</option>
+          <option value="📚 Books">📚 Books</option>
+        </select>
+        <button type="submit" class="btn-google" style="margin-top: 10px; background: var(--yellow); color: black;">
+          <span>Launch Profile 🚀</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div id="dashboard-screen" class="screen">
+  <header class="topbar">
+    <div class="logo-wrap topbar-logo">
+      <span class="logo-en">പെണ്ണ്‌</span>
+      <div class="logo-badge"><span class="logo-ml">Undo</span></div>
+    </div>
+    <nav class="topbar-nav">
+      <button class="nav-btn active" data-view="radar">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>Radar
+      </button>
+      <button class="nav-btn" data-view="grid">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Browse
+      </button>
+      <button class="nav-btn" data-view="matches">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Matches
+      </button>
+    </nav>
+    <div class="topbar-right">
+      <div id="user-avatar" class="avatar-ring" title="Edit Profile"></div>
+      <button id="logout-btn" class="btn-signout" title="Sign out">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="dash-body">
+    <section id="view-radar" class="view active">
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:0;position:relative">
+        <div class="radar-wrap" id="radar-stage">
+          <div class="r-ring"></div><div class="r-ring"></div>
+          <div class="r-ring"></div><div class="r-ring"></div>
+          <div class="r-ring"></div>
+          <div class="r-cross"></div>
+          <div class="r-sweep"></div>
+          <div class="r-center"></div>
+          <span class="r-label" style="top:50%;left:54%;transform:translateY(-50%)">5km</span>
+          <span class="r-label" style="top:50%;left:63%;transform:translateY(-50%)">15km</span>
+          <span class="r-label" style="top:50%;left:72%;transform:translateY(-50%)">25km</span>
+          <span class="r-label" style="top:50%;left:81%;transform:translateY(-50%)">35km</span>
+          <div id="radar-blips"></div>
+          <div id="r-tooltip" class="r-tooltip">
+            <img id="rt-img" src="" alt=""/>
+            <div class="rt-body">
+              <strong id="rt-name"></strong>
+              <span id="rt-loc"></span>
+              <em id="rt-tag"></em>
+            </div>
+            <button class="rt-heart" id="rt-heart" title="Like">♥</button>
+          </div>
+        </div>
+        <div class="r-legend">
+          <span><span class="rl-dot near"></span>&lt; 5 km</span>
+          <span><span class="rl-dot mid"></span>5 – 20 km</span>
+          <span><span class="rl-dot far"></span>20+ km</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-grid" class="view">
+      <div class="view-header">
+        <div class="view-title">Nearby Singles<span class="count-pill" id="grid-count">0</span></div>
+        <div class="filter-bar">
+          <select class="f-select" id="filter-age">
+            <option value="">Any Age</option>
+            <option value="18-24">18 – 24</option>
+            <option value="25-30">25 – 30</option>
+            <option value="31-40">31 – 40</option>
+          </select>
+          <select class="f-select" id="filter-vibe">
+            <option value="">Any Vibe</option>
+            <option value="Travel">Travel</option>
+            <option value="Music">Music</option>
+            <option value="Foodie">Foodie</option>
+            <option value="Art">Art</option>
+            <option value="Books">Books</option>
+          </select>
+        </div>
+      </div>
+      <div class="profile-grid" id="profile-grid"></div>
+    </section>
+
+    <section id="view-matches" class="view">
+      <div class="empty-state" id="matches-empty">
+        <div class="empty-icon">💫</div>
+        <h3>No connections yet</h3>
+        <p>Head to Radar or Browse and start liking profiles.</p>
+      </div>
+      <div class="view-header gone" id="matches-header">
+        <div class="view-title">Your Connections <span class="count-pill" id="match-count">0</span></div>
+      </div>
+      <div class="profile-grid gone" id="matches-grid"></div>
+    </section>
+  </div>
+</div>
+
+<!-- GHOST CHAT MODAL -->
+<div class="modal-overlay gone" id="chat-modal" style="z-index: 300;">
+  <div class="modal-box" style="display:flex; flex-direction:column; height: 80vh; max-height: 600px; max-width: 450px;">
+    <!-- Header -->
+    <div style="padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: rgba(10,8,18,0.9);">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <img id="chat-avatar" src="" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--yellow);" />
+        <strong id="chat-name" style="color: var(--text-hi); font-size: 1.1rem;"></strong>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <button id="btn-unmatch" class="btn-unmatch" title="Leave chat forever & remove match">Unmatch 💔</button>
+        <button id="chat-close" style="color: var(--text-mid); font-size: 1.2rem; margin-left: 10px; border: none; background: none; cursor: pointer;">✕</button>
+      </div>
+    </div>
+    <!-- Warning -->
+    <div style="padding: 8px; background: rgba(245,200,0,0.1); border-bottom: 1px solid rgba(245,200,0,0.2); text-align: center; font-size: 0.75rem; color: var(--yellow);">
+      ⚠️ <strong>Ghost Mode:</strong> This chat is temporary. When you close this window, the conversation will be wiped for both of you!
+    </div>
+    <!-- Messages Array -->
+    <div id="chat-messages" class="chat-box"></div>
+    <!-- Input Box -->
+    <form id="chat-form" class="chat-input-wrap">
+      <input type="text" id="chat-input" class="chat-input" placeholder="Say something..." required autocomplete="off" />
+      <button type="submit" class="btn-send">Send</button>
+    </form>
+  </div>
+</div>
+
+<!-- PROFILE MODAL (Viewing Others) -->
+<div class="modal-overlay gone" id="modal">
+  <div class="modal-box">
+    <button class="modal-close-btn" id="modal-close">✕</button>
+    <div class="modal-img-wrap">
+      <img id="modal-img" src="" alt=""/>
+      <div class="modal-img-fade"></div>
+    </div>
+    <div class="modal-content">
+      <h2 id="modal-name"></h2>
+      <div class="modal-sub" id="modal-sub"></div>
+      <p class="modal-bio" id="modal-bio"></p>
+      
+      <!-- Instagram Box (Dynamically Hidden if empty) -->
+      <div id="modal-insta-box" style="margin-bottom: 15px; padding: 10px; background: rgba(245,200,0,0.1); border: 1px dashed var(--yellow); border-radius: 10px; font-size: 0.88rem; color: var(--yellow); display: none; align-items: center; gap: 8px;">
+        📸 Instagram: <strong id="modal-insta"></strong>
+      </div>
+
+      <div class="modal-tags" id="modal-tags"></div>
+      <div class="modal-btns">
+        <button class="btn-pass" id="modal-pass">✕ Pass</button>
+        <button class="btn-like" id="modal-like">♥ Like</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL (Editing Your Profile) -->
+<div class="modal-overlay gone" id="settings-modal">
+  <div class="modal-box" style="max-width: 500px;">
+    <button class="modal-close-btn" id="settings-close">✕</button>
+    <div class="modal-content" style="padding-top: 30px;">
+      <h2 style="color: var(--yellow); margin-bottom: 5px;">Edit Profile</h2>
+      <p style="color: var(--text-mid); font-size: 0.85rem; margin-bottom: 20px;">Update your radar details here.</p>
+      
+      <form id="settings-form" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="text" id="set-name" class="form-input" placeholder="Display Name" required />
+        <input type="number" id="set-age" class="form-input" placeholder="Age" required min="18" max="100" />
+        
+        <select id="set-gender" class="form-input" required>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+        
+        <select id="set-orientation" class="form-input" required>
+          <option value="Straight">Straight</option>
+          <option value="Gay/Les">Gay/Les</option>
+        </select>
+
+        <input type="text" id="set-location" class="form-input" placeholder="City" required />
+        <input type="number" id="set-dist" class="form-input" placeholder="Radar Search Radius (km)" required min="1" />
+        <input type="text" id="set-insta" class="form-input" placeholder="Instagram Username (Optional)" />
+        <textarea id="set-bio" class="form-input" placeholder="Write a short bio..." required maxlength="200" style="min-height: 80px;"></textarea>
+        <select id="set-tag" class="form-input" required>
+          <option value="✈️ Travel">✈️ Travel</option>
+          <option value="🎵 Music">🎵 Music</option>
+          <option value="🍞 Foodie">🍞 Foodie</option>
+          <option value="🎨 Art">🎨 Art</option>
+          <option value="📚 Books">📚 Books</option>
+        </select>
+        
+        <button type="submit" class="btn-google" style="margin-top: 10px; background: var(--neon-green); color: black;">
+          <span id="set-save-text">Save Changes ✓</span>
+        </button>
+        <button type="button" id="btn-delete-account" style="margin-top: 10px; padding: 12px; background: rgba(255,0,0,0.1); color: #ff4d6d; border: 1px solid #ff4d6d; border-radius: 10px; font-weight: bold; cursor: pointer; transition: all 0.2s;">
+          Delete Account
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast">
+  <div class="toast-inner" id="toast-msg"></div>
+</div>
+
+<!-- FIREBASE SDKs -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ⬇⬇⬇  PASTE YOUR FIREBASE CONFIG HERE  ⬇⬇⬇
+const firebaseConfig = {
+  apiKey: "AIzaSyAZKM4AOEYSCUduP1FcYC5CGEPNdxuE8ug",
+  authDomain: "pennundo.firebaseapp.com",
+  projectId: "pennundo",
+  storageBucket: "pennundo.firebasestorage.app",
+  messagingSenderId: "282069003955",
+  appId: "1:282069003955:web:b22163eee8f07dc97ecac6",
+  measurementId: "G-776Q4ZHTHD"
+};
+// ⬆⬆⬆  PASTE YOUR FIREBASE CONFIG HERE  ⬆⬆⬆
+
+const app      = initializeApp(firebaseConfig);
+const auth     = getAuth(app);
+const db       = getFirestore(app);
+const provider = new GoogleAuthProvider();
+
+window._fbSignIn  = () => signInWithPopup(auth, provider);
+window._fbSignOut = () => signOut(auth);
+window._fbWatch   = (cb) => onAuthStateChanged(auth, cb);
+window._fbDeleteUser = deleteUser;
+
+window._fbDb      = db;
+window._fbDoc     = doc;
+window._fbGetDoc  = getDoc;
+window._fbSetDoc  = setDoc;
+window._fbUpdateDoc = updateDoc;
+window._fbDeleteDoc = deleteDoc;
+window._fbCol     = collection;
+window._fbGetDocs = getDocs;
+window._fbOnSnapshot = onSnapshot;
+window._fbArrayUnion = arrayUnion;
+</script>
+
+<script>
+/* ════════════════════════════════════════
+   STATE & HELPERS
+════════════════════════════════════════ */
+let PROFILES = [];
+const S = { user: null, profileData: null, liked: new Set(), view: "radar", openId: null };
+const $ = (s) => document.querySelector(s);
+let _toastT;
+
+function toast(msg) {
+  const w = $('#toast'), m = $('#toast-msg');
+  m.textContent = msg; w.classList.add('show');
+  clearTimeout(_toastT);
+  _toastT = setTimeout(() => w.classList.remove('show'), 2600);
+}
+function openScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === name + '-screen'));
+}
+
+/* ════════════════════════════════════════
+   AUTH & FIRESTORE LOGIC
+════════════════════════════════════════ */
+function bootAuth(retries = 25) {
+  if (window._fbWatch && window._fbDb) { initAuth(); }
+  else if (retries > 0) { setTimeout(() => bootAuth(retries - 1), 120); }
+}
+
+function initAuth() {
+  window._fbWatch(async (user) => {
+    if (user) { S.user = user; await checkUserProfile(user); } 
+    else { S.user = null; logoutDone(); }
+  });
+
+  $('#google-login-btn').addEventListener('click', async () => {
+    const btn = $('#google-login-btn'); btn.querySelector('span').textContent = 'Connecting…'; btn.disabled = true;
+    try { await window._fbSignIn(); } catch (e) { toast('Sign-in failed — try again'); btn.querySelector('span').textContent = 'Continue with Google'; btn.disabled = false; }
+  });
+
+  $('#logout-btn').addEventListener('click', async () => { await window._fbSignOut(); toast('Signed out 👋'); });
+  $('#user-avatar').addEventListener('click', openSettings);
+
+  // ── ONBOARDING SUBMIT ──
+  $('#onboarding-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!S.user) return;
+    const btn = $('#onboarding-form button'); btn.disabled = true; btn.querySelector('span').textContent = 'Launching...';
+    const rawTag = $('#onb-tag').value;
+
+    const profileData = {
+      name: $('#onb-name').value || S.user.displayName || "Anonymous",
+      age: parseInt($('#onb-age').value),
+      gender: $('#onb-gender').value,
+      orientation: $('#onb-orientation').value,
+      location: $('#onb-location').value,
+      dist: parseInt($('#onb-dist').value),
+      insta: $('#onb-insta').value || "",
+      bio: $('#onb-bio').value,
+      tag: rawTag,
+      interests: [rawTag.replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '').trim()],
+      photo: S.user.photoURL || "https://picsum.photos/seed/user/400/540",
+      createdAt: new Date().toISOString()
+    };
+
+    try { await window._fbSetDoc(window._fbDoc(window._fbDb, "profiles", S.user.uid), profileData); toast("Profile activated! 🚀"); await loginDone(S.user); } 
+    catch (err) { toast("Failed to save data."); btn.disabled = false; btn.querySelector('span').textContent = 'Launch Profile 🚀'; }
+  });
+
+  // ── SETTINGS SUBMIT ──
+  $('#settings-form').addEventListener('submit', async (e) => {
+    e.preventDefault(); if (!S.user) return;
+    const btn = $('#settings-form button'); btn.disabled = true; $('#set-save-text').textContent = 'Saving...';
+    const rawTag = $('#set-tag').value;
+
+    const updatedData = {
+      name: $('#set-name').value,
+      age: parseInt($('#set-age').value),
+      gender: $('#set-gender').value,
+      orientation: $('#set-orientation').value,
+      location: $('#set-location').value,
+      dist: parseInt($('#set-dist').value),
+      insta: $('#set-insta').value || "",
+      bio: $('#set-bio').value,
+      tag: rawTag,
+      interests: [rawTag.replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '').trim()]
+    };
+
+    try { await window._fbSetDoc(window._fbDoc(window._fbDb, "profiles", S.user.uid), updatedData, { merge: true }); toast("Profile updated! ✓"); closeSettings(); await loginDone(S.user); } 
+    catch (err) { toast("Failed to save."); } finally { btn.disabled = false; $('#set-save-text').textContent = 'Save Changes ✓'; }
+  });
+
+  // ── DELETE ACCOUNT ──
+  $('#btn-delete-account').addEventListener('click', async () => {
+    if(confirm("Are you absolutely sure you want to delete your profile? This cannot be undone and will remove you from the radar entirely.")) {
+      try { await window._fbDeleteDoc(window._fbDoc(window._fbDb, "profiles", S.user.uid)); await window._fbDeleteUser(S.user); toast("Account deleted successfully."); closeSettings(); logoutDone(); } 
+      catch (e) { if(e.code === 'auth/requires-recent-login') { toast("Security rule: Please sign out, sign back in, and try deleting again."); } else { toast("Error deleting account."); } }
+    }
+  });
+}
+
+async function checkUserProfile(user) {
+  try {
+    const docSnap = await window._fbGetDoc(window._fbDoc(window._fbDb, "profiles", user.uid));
+    if (docSnap.exists()) { S.profileData = docSnap.data(); await loginDone(user); } 
+    else { openScreen('onboarding'); toast("Welcome! Let's set up your profile."); }
+  } catch (err) { console.error(err); }
+}
+
+async function loginDone(user) {
+  if(!S.profileData) { const docSnap = await window._fbGetDoc(window._fbDoc(window._fbDb, "profiles", user.uid)); if(docSnap.exists()) S.profileData = docSnap.data(); }
+  const av = $('#user-avatar');
+  if (S.profileData && S.profileData.photo) { av.style.backgroundImage = `url('${S.profileData.photo}')`; av.textContent=''; }
+  else { av.textContent = (user.displayName || 'U')[0].toUpperCase(); }
+
+  try {
+    const querySnapshot = await window._fbGetDocs(window._fbCol(window._fbDb, "profiles"));
+    PROFILES = []; querySnapshot.forEach((doc) => { if (doc.id !== user.uid) { PROFILES.push({ id: doc.id, ...doc.data() }); } });
+  } catch (err) { console.error("Error pulling profiles:", err); }
+
+  openScreen('dashboard'); buildRadar(); buildGrid(PROFILES); buildMatches();
+}
+
+function logoutDone() { S.liked.clear(); S.user = null; S.profileData = null; openScreen('auth'); }
+
+function openSettings() {
+  if(!S.profileData) return;
+  $('#set-name').value = S.profileData.name || ''; 
+  $('#set-age').value = S.profileData.age || ''; 
+  $('#set-gender').value = S.profileData.gender || 'Male'; 
+  $('#set-orientation').value = S.profileData.orientation || 'Straight'; 
+  $('#set-location').value = S.profileData.location || '';
+  $('#set-dist').value = S.profileData.dist || 25; 
+  $('#set-insta').value = S.profileData.insta || ''; 
+  $('#set-bio').value = S.profileData.bio || '';
+  $('#set-tag').value = S.profileData.tag || '✈️ Travel'; 
+  $('#settings-modal').classList.remove('gone');
+}
+function closeSettings() { $('#settings-modal').classList.add('gone'); }
+$('#settings-close').addEventListener('click', closeSettings);
+
+/* ════════════════════════════════════════
+   GHOST CHAT LOGIC (EPHEMERAL)
+════════════════════════════════════════ */
+let unsubscribeChat = null;
+let currentChatId = null;
+let currentChatPartner = null;
+
+async function openChat(partnerId) {
+  const partner = PROFILES.find(p => p.id === partnerId);
+  if(!partner) return;
+  currentChatPartner = partner;
+
+  const myId = S.user.uid;
+  currentChatId = myId < partnerId ? `${myId}_${partnerId}` : `${partnerId}_${myId}`;
+
+  $('#chat-avatar').src = partner.photo;
+  $('#chat-name').textContent = partner.name.split(' ')[0];
+  $('#chat-messages').innerHTML = ''; 
+  $('#chat-modal').classList.remove('gone');
+
+  const chatRef = window._fbDoc(window._fbDb, "chats", currentChatId);
+  const snap = await window._fbGetDoc(chatRef);
+  if(!snap.exists()) { await window._fbSetDoc(chatRef, { messages: [] }); }
+
+  unsubscribeChat = window._fbOnSnapshot(chatRef, (doc) => {
+    if(doc.exists()) { renderMessages(doc.data().messages || []); }
+  });
+}
+
+function renderMessages(messages) {
+  const box = $('#chat-messages'); box.innerHTML = '';
+  messages.forEach(m => {
+    const isMe = m.sender === S.user.uid;
+    const div = document.createElement('div');
+    div.className = `chat-msg ${isMe ? 'msg-me' : 'msg-them'}`;
+    div.textContent = m.text; box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+$('#chat-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = $('#chat-input'); const text = input.value.trim();
+  if(!text || !currentChatId) return;
+  input.value = '';
+
+  const chatRef = window._fbDoc(window._fbDb, "chats", currentChatId);
+  await window._fbUpdateDoc(chatRef, { messages: window._fbArrayUnion({ sender: S.user.uid, text: text, time: Date.now() }) });
+});
+
+async function wipeChat() {
+  if(!currentChatId) return;
+  const chatRef = window._fbDoc(window._fbDb, "chats", currentChatId);
+  try { await window._fbUpdateDoc(chatRef, { messages: [] }); } catch(e){}
+}
+
+function closeChat() {
+  if(unsubscribeChat) unsubscribeChat();
+  wipeChat(); 
+  currentChatId = null; currentChatPartner = null;
+  $('#chat-modal').classList.add('gone');
+}
+
+$('#chat-close').addEventListener('click', closeChat);
+
+$('#btn-unmatch').addEventListener('click', () => {
+  if(confirm("Are you sure you want to unmatch? This removes them from your connections forever.")) {
+    if(currentChatPartner) {
+      toggleLike(currentChatPartner.id); 
+      closeChat(); 
+    }
+  }
+});
+
+window.addEventListener('beforeunload', () => { if(currentChatId) { wipeChat(); } });
+
+/* ════════════════════════════════════════
+   NAV, RADAR, GRID, MATCHES
+════════════════════════════════════════ */
+document.querySelectorAll('.nav-btn').forEach(b => { b.addEventListener('click', () => switchView(b.dataset.view)); });
+function switchView(name) {
+  S.view = name;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  if (name === 'matches') buildMatches();
+}
+
+function buildRadar() {
+  const wrap = $('#radar-blips'); wrap.innerHTML = ''; const stage = $('#radar-stage');
+  const W = stage.offsetWidth || 500, H = stage.offsetHeight || 500;
+  const maxR = Math.min(W, H) * 0.46, minR = Math.min(W, H) * 0.10;
+  if (PROFILES.length === 0) return;
+
+  PROFILES.forEach((p, i) => {
+    const angle = (360 / PROFILES.length) * i + (Math.random() * 16 - 8); const rad = angle * Math.PI / 180;
+    const r = minR + (Math.min(p.dist, 40) / 40) * (maxR - minR);
+    const x = 50 + ((r * Math.cos(rad)) / W * 100); const y = 50 + ((r * Math.sin(rad)) / H * 100);
+
+    const el = document.createElement('div');
+    el.className = 'p-blip' + (S.liked.has(p.id) ? ' liked' : '');
+    el.style.cssText = `left:${x}%;top:${y}%;animation-delay:${i * .15}s`; el.dataset.id = p.id;
+    el.addEventListener('mouseenter', () => showTooltip(p, el));
+    el.addEventListener('mouseleave', () => { setTimeout(() => { if (!$('#r-tooltip').matches(':hover')) hideTooltip() }, 180); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); openModal(p) });
+    wrap.appendChild(el);
+  });
+
+  $('#r-tooltip').addEventListener('mouseleave', hideTooltip); stage.addEventListener('click', hideTooltip);
+  const hb = $('#rt-heart'); const newHb = hb.cloneNode(true); hb.replaceWith(newHb);
+  newHb.addEventListener('click', (e) => { e.stopPropagation(); toggleLike(newHb.dataset.pid); newHb.classList.toggle('liked', S.liked.has(newHb.dataset.pid)); });
+}
+
+function showTooltip(p, blipEl) {
+  const t = $('#r-tooltip'); $('#rt-img').src = p.photo; $('#rt-name').textContent = p.name;
+  $('#rt-loc').textContent = `${p.age} · ${p.location} (${p.dist} km)`; $('#rt-tag').textContent = p.tag;
+  const hb = $('#rt-heart'); hb.dataset.pid = p.id; hb.classList.toggle('liked', S.liked.has(p.id));
+  t.classList.add('show');
+}
+function hideTooltip() { $('#r-tooltip').classList.remove('show') }
+
+function buildGrid(list) {
+  const g = $('#profile-grid'); g.innerHTML = ''; $('#grid-count').textContent = list.length;
+  list.forEach(p => {
+    const c = document.createElement('div'); c.className = 'p-card';
+    c.innerHTML = `<img src="${p.photo}" alt="${p.name}" loading="lazy"/><div class="card-info"><div class="card-name">${p.name}</div><div class="card-sub">${p.age} · ${p.location}</div><span class="card-tag">${p.tag}</span></div><button class="card-like${S.liked.has(p.id) ? ' liked' : ''}" data-id="${p.id}" title="Like">♥</button>`;
+    c.addEventListener('click', e => { if (!e.target.classList.contains('card-like')) openModal(p) });
+    c.querySelector('.card-like').addEventListener('click', e => { e.stopPropagation(); toggleLike(p.id); e.currentTarget.classList.toggle('liked', S.liked.has(p.id)); });
+    g.appendChild(c);
+  });
+}
+$('#filter-age').addEventListener('change', applyFilters); $('#filter-vibe').addEventListener('change', applyFilters);
+function applyFilters() {
+  const ar = $('#filter-age').value, vi = $('#filter-vibe').value; let f = [...PROFILES];
+  if (ar) { const [mn, mx] = ar.split('-').map(Number); f = f.filter(p => p.age >= mn && p.age <= mx) }
+  if (vi) { f = f.filter(p => p.interests.includes(vi)) } buildGrid(f);
+}
+
+function buildMatches() {
+  const liked = PROFILES.filter(p => S.liked.has(p.id));
+  const empty = $('#matches-empty'), hdr = $('#matches-header'), grid = $('#matches-grid');
+  if (!liked.length) { empty.classList.remove('gone'); hdr.classList.add('gone'); grid.classList.add('gone'); return; }
+  empty.classList.add('gone'); hdr.classList.remove('gone'); grid.classList.remove('gone');
+  $('#match-count').textContent = liked.length; grid.innerHTML = '';
+  liked.forEach(p => {
+    const c = document.createElement('div'); c.className = 'p-card';
+    c.innerHTML = `<img src="${p.photo}" alt="${p.name}" loading="lazy"/><span class="match-badge-tag">✨ Liked</span>
+    <div class="card-info">
+      <div class="card-name">${p.name}</div>
+      <div class="card-sub">${p.age} · ${p.location}</div>
+      <span class="card-tag">${p.tag}</span>
+      <button class="btn-chat" data-id="${p.id}">Chat 💬</button>
+    </div>`;
+    
+    c.addEventListener('click', (e) => {
+      if(e.target.classList.contains('btn-chat')) { openChat(p.id); } 
+      else { openModal(p); }
+    });
+    grid.appendChild(c);
+  });
+}
+
+function toggleLike(id) {
+  const p = PROFILES.find(x => x.id === id); if (!p) return;
+  const was = S.liked.has(id); was ? S.liked.delete(id) : S.liked.add(id);
+  toast(was ? `Removed ${p.name.split(' ')[0]}` : `Liked ${p.name.split(' ')[0]} ♥`);
+  document.querySelector(`#radar-blips .p-blip[data-id="${id}"]`)?.classList.toggle('liked', !was);
+  document.querySelector(`#profile-grid .card-like[data-id="${id}"]`)?.classList.toggle('liked', !was);
+  if (S.openId === id) { const ml = $('#modal-like'); ml.classList.toggle('liked', !was); ml.textContent = !was ? '♥ Liked!' : '♥ Like'; }
+  if (S.view === 'matches') buildMatches();
+}
+
+function openModal(p) {
+  S.openId = p.id; $('#modal-img').src = p.photo; $('#modal-name').textContent = p.name;
+  
+  const pGender = p.gender || 'Unknown';
+  const pOrientation = p.orientation || 'Unknown';
+  $('#modal-sub').textContent = `${p.age} yrs · ${pGender} · ${pOrientation} · ${p.location} · ${p.dist} km away`; 
+  
+  $('#modal-bio').textContent = p.bio;
+  
+  if (p.insta && p.insta.trim() !== '') {
+    $('#modal-insta').textContent = p.insta;
+    $('#modal-insta-box').style.display = 'flex';
+  } else {
+    $('#modal-insta-box').style.display = 'none';
+  }
+  
+  $('#modal-tags').innerHTML = p.interests.map(i => `<span class="m-tag">${i}</span>`).join('');
+  const ml = $('#modal-like'); ml.classList.toggle('liked', S.liked.has(p.id)); ml.textContent = S.liked.has(p.id) ? '♥ Liked!' : '♥ Like';
+  $('#modal').classList.remove('gone'); document.body.style.overflow = 'hidden';
+}
+function closeModal() { $('#modal').classList.add('gone'); S.openId = null; document.body.style.overflow = '' }
+$('#modal-close').addEventListener('click', closeModal); $('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal() });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal() });
+$('#modal-pass').addEventListener('click', () => { closeModal(); toast('Passed 👋') });
+$('#modal-like').addEventListener('click', () => { if (S.openId) toggleLike(S.openId) });
+
+bootAuth();
+</script>
+
+</body>
+</html>

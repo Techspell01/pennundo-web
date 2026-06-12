@@ -100,13 +100,15 @@ select{font-family:inherit}
 /* ══════════════════════════════════════════
    TOPBAR
 ══════════════════════════════════════════ */
-.topbar{display:flex;align-items:center;gap:16px;padding:0 28px;height:62px;flex-shrink:0;background:rgba(10,8,18,.75);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:relative;z-index:50;}
-.topbar-nav{display:flex;gap:4px;flex:1;justify-content:center}
-.nav-btn{display:flex;align-items:center;gap:7px;padding:8px 18px;border-radius:50px;font-size:.84rem;font-weight:500;color:var(--text-mid);transition:all .2s;border:1px solid transparent;}
+.topbar{display:flex;align-items:center;gap:16px;padding:0 15px;height:62px;flex-shrink:0;background:rgba(10,8,18,.75);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);position:relative;z-index:50;}
+.topbar-nav{display:flex;gap:8px;flex:1;justify-content:flex-start;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.topbar-nav::-webkit-scrollbar{display:none;}
+@media (min-width: 600px) { .topbar-nav { justify-content:center; } .topbar { padding: 0 28px; } }
+.nav-btn{display:flex;align-items:center;gap:7px;padding:8px 18px;border-radius:50px;font-size:.84rem;font-weight:500;color:var(--text-mid);transition:all .2s;border:1px solid transparent;flex-shrink:0;}
 .nav-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;flex-shrink:0}
 .nav-btn:hover{color:var(--text-hi);background:rgba(91,53,200,.15)}
 .nav-btn.active{color:var(--yellow);background:rgba(245,200,0,.1);border-color:rgba(245,200,0,.3);}
-.topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.topbar-right{display:flex;align-items:center;gap:10px;margin-left:auto;flex-shrink:0;}
 .avatar-ring{width:36px;height:36px;border-radius:50%;border:2px solid var(--yellow);background:var(--purple-mid) center/cover no-repeat;box-shadow:0 0 12px rgba(245,200,0,.25);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:var(--yellow);cursor: pointer;transition: transform 0.2s, box-shadow 0.2s;}
 .avatar-ring:hover {transform: scale(1.1);box-shadow: 0 0 20px rgba(245,200,0,.4);}
 .btn-signout{width:34px;height:34px;border-radius:50%;background:rgba(91,53,200,.15);border:1px solid var(--border);color:var(--text-mid);font-size:.8rem;display:flex;align-items:center;justify-content:center;transition:all .2s;}
@@ -175,7 +177,7 @@ select{font-family:inherit}
 .card-name{font-size:.98rem;font-weight:700;color:var(--text-hi)}
 .card-sub{font-size:.75rem;color:var(--text-mid);margin-top:2px}
 .card-tag{display:inline-block;margin-top:6px;background:rgba(245,200,0,.12);color:var(--yellow);border:1px solid rgba(245,200,0,.25);border-radius:50px;font-size:.65rem;font-weight:600;padding:2px 9px;}
-.card-like{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(10,8,18,.65);border:1px solid rgba(255,107,138,.3);color:var(--text-lo);font-size:.95rem;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all .2s;}
+.card-like{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;background:rgba(10,8,18,.65);border:1px solid rgba(255,107,138,.3);color:var(--text-lo);font-size:.95rem;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all .2s; z-index: 5;}
 .card-like:hover,.card-like.liked{background:rgba(255,107,138,.18);border-color:var(--rose);color:var(--rose);transform:scale(1.15);}
 #view-matches{overflow-y:auto;padding:28px 32px}
 .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:16px;color:var(--text-mid);text-align:center;}
@@ -228,8 +230,7 @@ select{font-family:inherit}
 .btn-send:hover { transform: scale(1.05); }
 .btn-unmatch { background: rgba(255,0,0,0.1); color: #ff4d6d; border: 1px solid #ff4d6d; border-radius: 50px; padding: 6px 14px; font-size: 0.75rem; font-weight: bold; transition: all 0.2s; cursor: pointer;}
 .btn-unmatch:hover { background: #ff4d6d; color: white; }
-.btn-chat { margin-top: 10px; width: 100%; padding: 10px; background: rgba(91,53,200,0.25); border: 1px solid var(--border); border-radius: 50px; color: white; font-weight: bold; cursor: pointer; transition: all 0.2s; }
-.btn-chat:hover { background: rgba(91,53,200,0.5); border-color: var(--neon-green); color: var(--neon-green); }
+.btn-chat { margin-top: 10px; width: 100%; padding: 10px; border-radius: 50px; font-weight: bold; cursor: pointer; transition: all 0.2s; border: none; }
 
 /* Toast */
 .toast-wrap{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(14px);z-index:500;opacity:0;transition:all .25s;pointer-events:none;}
@@ -249,7 +250,6 @@ select{font-family:inherit}
   <path d="M0 200 C250 350 550 150 800 300 S1150 450 1500 250" stroke="rgba(245,200,0,.15)" stroke-width="1" fill="none"/>
 </svg>
 
-<!-- LANDING PAGE -->
 <div id="auth-screen" class="screen active">
   <div class="landing-blip" style="width:10px;height:10px;top:35%;left:62%;animation-delay:.4s"></div>
   <div class="landing-blip" style="width:8px;height:8px;top:58%;left:25%;animation-delay:1.3s"></div>
@@ -281,7 +281,6 @@ select{font-family:inherit}
   </div>
 </div>
 
-<!-- ONBOARDING PAGE -->
 <div id="onboarding-screen" class="screen">
   <div class="auth-inner" style="max-width: 500px;">
     <div class="auth-box">
@@ -324,7 +323,6 @@ select{font-family:inherit}
   </div>
 </div>
 
-<!-- MAIN DASHBOARD -->
 <div id="dashboard-screen" class="screen">
   <header class="topbar">
     <div class="logo-wrap topbar-logo">
@@ -420,10 +418,8 @@ select{font-family:inherit}
   </div>
 </div>
 
-<!-- GHOST CHAT MODAL -->
 <div class="modal-overlay gone" id="chat-modal" style="z-index: 300;">
   <div class="modal-box" style="display:flex; flex-direction:column; height: 80vh; max-height: 600px; max-width: 450px;">
-    <!-- Header -->
     <div style="padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: rgba(10,8,18,0.9);">
       <div style="display: flex; align-items: center; gap: 10px;">
         <img id="chat-avatar" src="" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--yellow);" />
@@ -434,13 +430,10 @@ select{font-family:inherit}
         <button id="chat-close" style="color: var(--text-mid); font-size: 1.2rem; margin-left: 10px; border: none; background: none; cursor: pointer;">✕</button>
       </div>
     </div>
-    <!-- Warning -->
     <div style="padding: 8px; background: rgba(245,200,0,0.1); border-bottom: 1px solid rgba(245,200,0,0.2); text-align: center; font-size: 0.75rem; color: var(--yellow);">
       ⚠️ <strong>Ghost Mode:</strong> This chat is temporary. When you close this window, the conversation will be wiped for both of you!
     </div>
-    <!-- Messages Array -->
     <div id="chat-messages" class="chat-box"></div>
-    <!-- Input Box -->
     <form id="chat-form" class="chat-input-wrap">
       <input type="text" id="chat-input" class="chat-input" placeholder="Say something..." required autocomplete="off" />
       <button type="submit" class="btn-send">Send</button>
@@ -448,7 +441,6 @@ select{font-family:inherit}
   </div>
 </div>
 
-<!-- PROFILE MODAL (Viewing Others) -->
 <div class="modal-overlay gone" id="modal">
   <div class="modal-box">
     <button class="modal-close-btn" id="modal-close">✕</button>
@@ -461,7 +453,6 @@ select{font-family:inherit}
       <div class="modal-sub" id="modal-sub"></div>
       <p class="modal-bio" id="modal-bio"></p>
       
-      <!-- Instagram Box (Dynamically Hidden if empty) -->
       <div id="modal-insta-box" style="margin-bottom: 15px; padding: 10px; background: rgba(245,200,0,0.1); border: 1px dashed var(--yellow); border-radius: 10px; font-size: 0.88rem; color: var(--yellow); display: none; align-items: center; gap: 8px;">
         📸 Instagram: <strong id="modal-insta"></strong>
       </div>
@@ -475,7 +466,6 @@ select{font-family:inherit}
   </div>
 </div>
 
-<!-- SETTINGS MODAL (Editing Your Profile) -->
 <div class="modal-overlay gone" id="settings-modal">
   <div class="modal-box" style="max-width: 500px;">
     <button class="modal-close-btn" id="settings-close">✕</button>
@@ -524,11 +514,10 @@ select{font-family:inherit}
   <div class="toast-inner" id="toast-msg"></div>
 </div>
 
-<!-- FIREBASE SDKs -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, deleteUser } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, updateDoc, arrayUnion, arrayRemove, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ⬇⬇⬇  PASTE YOUR FIREBASE CONFIG HERE  ⬇⬇⬇
 const firebaseConfig = {
@@ -562,6 +551,9 @@ window._fbCol     = collection;
 window._fbGetDocs = getDocs;
 window._fbOnSnapshot = onSnapshot;
 window._fbArrayUnion = arrayUnion;
+window._fbArrayRemove = arrayRemove;
+window._fbQuery = query;
+window._fbWhere = where;
 </script>
 
 <script>
@@ -569,7 +561,7 @@ window._fbArrayUnion = arrayUnion;
    STATE & HELPERS
 ════════════════════════════════════════ */
 let PROFILES = [];
-const S = { user: null, profileData: null, liked: new Set(), view: "radar", openId: null };
+const S = { user: null, profileData: null, likedMe: new Set(), view: "radar", openId: null };
 const $ = (s) => document.querySelector(s);
 let _toastT;
 
@@ -581,6 +573,11 @@ function toast(msg) {
 }
 function openScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === name + '-screen'));
+}
+
+// Database helper to check if I have liked a specific person
+function isLikedByMe(id) {
+  return (S.profileData && S.profileData.likes) ? S.profileData.likes.includes(id) : false;
 }
 
 /* ════════════════════════════════════════
@@ -621,6 +618,7 @@ function initAuth() {
       insta: $('#onb-insta').value || "",
       bio: $('#onb-bio').value,
       tag: rawTag,
+      likes: [], // Important: Initialize empty likes array for new users
       interests: [rawTag.replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '').trim()],
       photo: S.user.photoURL || "https://picsum.photos/seed/user/400/540",
       createdAt: new Date().toISOString()
@@ -649,7 +647,7 @@ function initAuth() {
       interests: [rawTag.replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDC00-\uDFFF]/g, '').trim()]
     };
 
-    try { await window._fbSetDoc(window._fbDoc(window._fbDb, "profiles", S.user.uid), updatedData, { merge: true }); toast("Profile updated! ✓"); closeSettings(); await loginDone(S.user); } 
+    try { await window._fbSetDoc(window._fbDoc(window._fbDb, "profiles", S.user.uid), updatedData, { merge: true }); toast("Profile updated! ✓"); closeSettings(); } 
     catch (err) { toast("Failed to save."); } finally { btn.disabled = false; $('#set-save-text').textContent = 'Save Changes ✓'; }
   });
 
@@ -662,29 +660,62 @@ function initAuth() {
   });
 }
 
+let _myProfileUnsub = null;
+let _likedMeUnsub = null;
+
 async function checkUserProfile(user) {
   try {
     const docSnap = await window._fbGetDoc(window._fbDoc(window._fbDb, "profiles", user.uid));
-    if (docSnap.exists()) { S.profileData = docSnap.data(); await loginDone(user); } 
+    if (docSnap.exists()) { await loginDone(user); } 
     else { openScreen('onboarding'); toast("Welcome! Let's set up your profile."); }
   } catch (err) { console.error(err); }
 }
 
 async function loginDone(user) {
-  if(!S.profileData) { const docSnap = await window._fbGetDoc(window._fbDoc(window._fbDb, "profiles", user.uid)); if(docSnap.exists()) S.profileData = docSnap.data(); }
   const av = $('#user-avatar');
-  if (S.profileData && S.profileData.photo) { av.style.backgroundImage = `url('${S.profileData.photo}')`; av.textContent=''; }
-  else { av.textContent = (user.displayName || 'U')[0].toUpperCase(); }
+  av.textContent = (user.displayName || 'U')[0].toUpperCase();
 
+  // 1. Fetch everyone else's public profiles
   try {
     const querySnapshot = await window._fbGetDocs(window._fbCol(window._fbDb, "profiles"));
     PROFILES = []; querySnapshot.forEach((doc) => { if (doc.id !== user.uid) { PROFILES.push({ id: doc.id, ...doc.data() }); } });
   } catch (err) { console.error("Error pulling profiles:", err); }
 
-  openScreen('dashboard'); buildRadar(); buildGrid(PROFILES); buildMatches();
+  // 2. Real-time listener for MY profile changes (ensures likes sync properly)
+  if(_myProfileUnsub) _myProfileUnsub();
+  _myProfileUnsub = window._fbOnSnapshot(window._fbDoc(window._fbDb, "profiles", user.uid), (docSnap) => {
+    if(docSnap.exists()) {
+      S.profileData = docSnap.data();
+      if(!S.profileData.likes) S.profileData.likes = [];
+      if(S.profileData.photo) { av.style.backgroundImage = `url('${S.profileData.photo}')`; av.textContent=''; }
+      
+      // Refresh views
+      buildRadar(); buildGrid(PROFILES);
+      if(S.view === 'matches') buildMatches();
+    }
+  });
+
+  // 3. Real-time listener: Find out who liked ME from the database
+  if(_likedMeUnsub) _likedMeUnsub();
+  S.likedMe = new Set();
+  const q = window._fbQuery(window._fbCol(window._fbDb, "profiles"), window._fbWhere("likes", "array-contains", user.uid));
+  _likedMeUnsub = window._fbOnSnapshot(q, (snap) => {
+    S.likedMe.clear();
+    snap.forEach(d => S.likedMe.add(d.id));
+    if(S.view === 'matches') buildMatches();
+  });
+
+  openScreen('dashboard'); 
 }
 
-function logoutDone() { S.liked.clear(); S.user = null; S.profileData = null; openScreen('auth'); }
+function logoutDone() { 
+  S.likedMe.clear(); 
+  S.user = null; 
+  S.profileData = null; 
+  if(_myProfileUnsub) _myProfileUnsub();
+  if(_likedMeUnsub) _likedMeUnsub();
+  openScreen('auth'); 
+}
 
 function openSettings() {
   if(!S.profileData) return;
@@ -801,7 +832,7 @@ function buildRadar() {
     const x = 50 + ((r * Math.cos(rad)) / W * 100); const y = 50 + ((r * Math.sin(rad)) / H * 100);
 
     const el = document.createElement('div');
-    el.className = 'p-blip' + (S.liked.has(p.id) ? ' liked' : '');
+    el.className = 'p-blip' + (isLikedByMe(p.id) ? ' liked' : '');
     el.style.cssText = `left:${x}%;top:${y}%;animation-delay:${i * .15}s`; el.dataset.id = p.id;
     el.addEventListener('mouseenter', () => showTooltip(p, el));
     el.addEventListener('mouseleave', () => { setTimeout(() => { if (!$('#r-tooltip').matches(':hover')) hideTooltip() }, 180); });
@@ -811,13 +842,13 @@ function buildRadar() {
 
   $('#r-tooltip').addEventListener('mouseleave', hideTooltip); stage.addEventListener('click', hideTooltip);
   const hb = $('#rt-heart'); const newHb = hb.cloneNode(true); hb.replaceWith(newHb);
-  newHb.addEventListener('click', (e) => { e.stopPropagation(); toggleLike(newHb.dataset.pid); newHb.classList.toggle('liked', S.liked.has(newHb.dataset.pid)); });
+  newHb.addEventListener('click', (e) => { e.stopPropagation(); toggleLike(newHb.dataset.pid); newHb.classList.toggle('liked', isLikedByMe(newHb.dataset.pid)); });
 }
 
 function showTooltip(p, blipEl) {
   const t = $('#r-tooltip'); $('#rt-img').src = p.photo; $('#rt-name').textContent = p.name;
   $('#rt-loc').textContent = `${p.age} · ${p.location} (${p.dist} km)`; $('#rt-tag').textContent = p.tag;
-  const hb = $('#rt-heart'); hb.dataset.pid = p.id; hb.classList.toggle('liked', S.liked.has(p.id));
+  const hb = $('#rt-heart'); hb.dataset.pid = p.id; hb.classList.toggle('liked', isLikedByMe(p.id));
   t.classList.add('show');
 }
 function hideTooltip() { $('#r-tooltip').classList.remove('show') }
@@ -826,9 +857,9 @@ function buildGrid(list) {
   const g = $('#profile-grid'); g.innerHTML = ''; $('#grid-count').textContent = list.length;
   list.forEach(p => {
     const c = document.createElement('div'); c.className = 'p-card';
-    c.innerHTML = `<img src="${p.photo}" alt="${p.name}" loading="lazy"/><div class="card-info"><div class="card-name">${p.name}</div><div class="card-sub">${p.age} · ${p.location}</div><span class="card-tag">${p.tag}</span></div><button class="card-like${S.liked.has(p.id) ? ' liked' : ''}" data-id="${p.id}" title="Like">♥</button>`;
+    c.innerHTML = `<img src="${p.photo}" alt="${p.name}" loading="lazy"/><div class="card-info"><div class="card-name">${p.name}</div><div class="card-sub">${p.age} · ${p.location}</div><span class="card-tag">${p.tag}</span></div><button class="card-like${isLikedByMe(p.id) ? ' liked' : ''}" data-id="${p.id}" title="Like">♥</button>`;
     c.addEventListener('click', e => { if (!e.target.classList.contains('card-like')) openModal(p) });
-    c.querySelector('.card-like').addEventListener('click', e => { e.stopPropagation(); toggleLike(p.id); e.currentTarget.classList.toggle('liked', S.liked.has(p.id)); });
+    c.querySelector('.card-like').addEventListener('click', e => { e.stopPropagation(); toggleLike(p.id); e.currentTarget.classList.toggle('liked', isLikedByMe(p.id)); });
     g.appendChild(c);
   });
 }
@@ -840,37 +871,69 @@ function applyFilters() {
 }
 
 function buildMatches() {
-  const liked = PROFILES.filter(p => S.liked.has(p.id));
+  // Only display people who liked the current user
+  const incomingLikes = PROFILES.filter(p => S.likedMe.has(p.id));
+  
   const empty = $('#matches-empty'), hdr = $('#matches-header'), grid = $('#matches-grid');
-  if (!liked.length) { empty.classList.remove('gone'); hdr.classList.add('gone'); grid.classList.add('gone'); return; }
+  
+  if (!incomingLikes.length) { empty.classList.remove('gone'); hdr.classList.add('gone'); grid.classList.add('gone'); return; }
+  
   empty.classList.add('gone'); hdr.classList.remove('gone'); grid.classList.remove('gone');
-  $('#match-count').textContent = liked.length; grid.innerHTML = '';
-  liked.forEach(p => {
+  $('#match-count').textContent = incomingLikes.length; grid.innerHTML = '';
+  
+  incomingLikes.forEach(p => {
+    // Check if the current user liked them back
+    const isMutualMatch = isLikedByMe(p.id);
+
     const c = document.createElement('div'); c.className = 'p-card';
-    c.innerHTML = `<img src="${p.photo}" alt="${p.name}" loading="lazy"/><span class="match-badge-tag">✨ Liked</span>
+    c.innerHTML = `<img src="${p.photo}" alt="${p.name}" loading="lazy"/>
+    ${isMutualMatch ? '<span class="match-badge-tag" style="background:var(--neon-green);color:black;border-color:black;">✨ Mutual Match</span>' : '<span class="match-badge-tag">✨ Liked You</span>'}
     <div class="card-info">
       <div class="card-name">${p.name}</div>
       <div class="card-sub">${p.age} · ${p.location}</div>
       <span class="card-tag">${p.tag}</span>
-      <button class="btn-chat" data-id="${p.id}">Chat 💬</button>
+      ${isMutualMatch ? 
+        `<button class="btn-chat" data-id="${p.id}" style="background:var(--neon-green);color:black;border:none;">Chat 💬</button>` : 
+        `<button class="btn-chat btn-like-back" data-id="${p.id}" style="background:rgba(255,107,138,.2);color:var(--rose);border:1px solid var(--rose);">Like Back ♥</button>`
+      }
     </div>`;
     
     c.addEventListener('click', (e) => {
-      if(e.target.classList.contains('btn-chat')) { openChat(p.id); } 
+      if(e.target.classList.contains('btn-chat') && isMutualMatch) { openChat(p.id); } 
+      else if(e.target.classList.contains('btn-like-back')) { e.stopPropagation(); toggleLike(p.id); }
       else { openModal(p); }
     });
     grid.appendChild(c);
   });
 }
 
-function toggleLike(id) {
+// Persists the like directly to the Firebase Document
+async function toggleLike(id) {
   const p = PROFILES.find(x => x.id === id); if (!p) return;
-  const was = S.liked.has(id); was ? S.liked.delete(id) : S.liked.add(id);
-  toast(was ? `Removed ${p.name.split(' ')[0]}` : `Liked ${p.name.split(' ')[0]} ♥`);
-  document.querySelector(`#radar-blips .p-blip[data-id="${id}"]`)?.classList.toggle('liked', !was);
-  document.querySelector(`#profile-grid .card-like[data-id="${id}"]`)?.classList.toggle('liked', !was);
-  if (S.openId === id) { const ml = $('#modal-like'); ml.classList.toggle('liked', !was); ml.textContent = !was ? '♥ Liked!' : '♥ Like'; }
+  
+  const wasLiked = isLikedByMe(id);
+  
+  // Update local memory so the UI feels fast
+  if(wasLiked) {
+    S.profileData.likes = S.profileData.likes.filter(x => x !== id);
+  } else {
+    S.profileData.likes.push(id);
+  }
+
+  // Visual feedback
+  toast(wasLiked ? `Removed ${p.name.split(' ')[0]}` : `Liked ${p.name.split(' ')[0]} ♥`);
+  document.querySelector(`#radar-blips .p-blip[data-id="${id}"]`)?.classList.toggle('liked', !wasLiked);
+  document.querySelector(`#profile-grid .card-like[data-id="${id}"]`)?.classList.toggle('liked', !wasLiked);
+  if (S.openId === id) { const ml = $('#modal-like'); ml.classList.toggle('liked', !wasLiked); ml.textContent = !wasLiked ? '♥ Liked!' : '♥ Like'; }
   if (S.view === 'matches') buildMatches();
+
+  // Update backend memory to make the match permanent
+  try {
+    const ref = window._fbDoc(window._fbDb, "profiles", S.user.uid);
+    await window._fbUpdateDoc(ref, {
+      likes: wasLiked ? window._fbArrayRemove(id) : window._fbArrayUnion(id)
+    });
+  } catch(e) { console.error("Error updating database likes:", e); }
 }
 
 function openModal(p) {
@@ -890,7 +953,7 @@ function openModal(p) {
   }
   
   $('#modal-tags').innerHTML = p.interests.map(i => `<span class="m-tag">${i}</span>`).join('');
-  const ml = $('#modal-like'); ml.classList.toggle('liked', S.liked.has(p.id)); ml.textContent = S.liked.has(p.id) ? '♥ Liked!' : '♥ Like';
+  const ml = $('#modal-like'); ml.classList.toggle('liked', isLikedByMe(p.id)); ml.textContent = isLikedByMe(p.id) ? '♥ Liked!' : '♥ Like';
   $('#modal').classList.remove('gone'); document.body.style.overflow = 'hidden';
 }
 function closeModal() { $('#modal').classList.add('gone'); S.openId = null; document.body.style.overflow = '' }
